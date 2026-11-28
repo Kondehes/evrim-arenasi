@@ -1,0 +1,8 @@
+{
+  "name": "Evrimleşen Beyin Arenası",
+  "short_name": "Evrim AI",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#04070f",
+  "theme_color": "#04070f"
+}
