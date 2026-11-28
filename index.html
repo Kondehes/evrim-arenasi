@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Evrimleşen Yapay Beyin Arenası</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#04070f">
+<style>
+:root{--bg:#04070f;--card:#0b1120;--card2:#131c33;--line:#1f2e52;--txt:#eef4ff;--mut:#8399c2;--cyan:#22d3ee;--ok:#22c55e;--red:#f43f5e;--gold:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:radial-gradient(circle at 50% 0%,#101c38 0%,#04070f 65%);color:var(--txt);padding-bottom:28px;min-height:100vh}
+.top{position:sticky;top:0;z-index:20;background:rgba(4,7,15,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.top h1{font-size:15px;font-weight:900;letter-spacing:.5px;color:var(--cyan)}
+.top p{font-size:10.5px;color:var(--mut)}
+.wrap{max-width:780px;margin:0 auto;padding:10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:7px 4px;text-align:center}
+.st .v{font-size:16px;font-weight:800}
+.st .l{font-size:9.5px;color:var(--mut);margin-top:2px}
+.stage{background:#02040a;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:10px;position:relative;box-shadow:0 12px 32px rgba(0,0,0,.6)}
+canvas#arena{width:100%;height:340px;display:block;touch-action:none;cursor:crosshair}
+.hud{position:absolute;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;font-size:10.5px;font-weight:800}
+.pill{background:rgba(4,7,15,.78);border:1px solid rgba(34,211,238,.28);padding:4px 8px;border-radius:999px;color:var(--cyan)}
+.grid-mid{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:10px}
+@media(min-width:640px){.grid-mid{grid-template-columns:1.25fr 1fr}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.box-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:var(--cyan);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+canvas#brainCv{width:100%;height:175px;display:block;background:#040812;border-radius:10px;border:1px solid var(--line)}
+canvas#fitCv{width:100%;height:175px;display:block;background:#040812;border-radius:10px;border:1px solid var(--line)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.card h2{font-size:12px;color:var(--cyan);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.btn{border:none;border-radius:9px;padding:8px 6px;font-size:11.5px;font-weight:800;cursor:pointer;background:var(--card2);color:var(--txt);border:1px solid var(--line);transition:.15s}
+.btn:active{transform:scale(.96)}
+.btn.active{border-color:var(--cyan);background:rgba(34,211,238,.18);color:var(--cyan)}
+.btn-ok.active{border-color:var(--ok);background:rgba(34,197,94,.2);color:var(--ok)}
+.btn-red.active{border-color:var(--red);background:rgba(244,63,94,.2);color:#fb7185}
+.btn-gold{background:var(--gold);color:#060a14;border-color:var(--gold)}
+.btn-sm{padding:6px 9px;font-size:11px}
+.sl-head{display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px}
+.sl-head span{color:var(--mut)}
+input[type="range"]{width:100%;accent-color:var(--cyan)}
+.small{font-size:10.5px;color:var(--mut)}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div>
+    <h1>🧬 EVRİM ARENASI</h1>
+    <p>Sıfırdan Doğal Seçilimle Zekâ Geliştiren Yapay Beyinler</p>
+  </div>
+  <div style="display:flex;gap:6px">
+    <button class="btn btn-gold btn-sm" onclick="sonrakiNesil()">⏭️ Nesil</button>
+    <button class="btn btn-sm" onclick="evrimiSifirla()">↺ Sıfırla</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="stats">
+    <div class="st"><div class="v" style="color:var(--cyan)" id="stGen">1</div><div class="l">Nesil</div></div>
+    <div class="st"><div class="v" style="color:var(--ok)" id="stAlive">36</div><div class="l">Hayatta</div></div>
+    <div class="st"><div class="v" style="color:var(--gold)" id="stBest">0</div><div class="l">Rekor Skor</div></div>
+    <div class="st"><div class="v" id="stTime">20s</div><div class="l">Kalan Süre</div></div>
+  </div>
+
+  <div class="stage">
+    <canvas id="arena"></canvas>
+    <div class="hud">
+      <div class="pill" id="hudSpd">Hız: 1x</div>
+      <div class="pill" style="color:var(--gold);border-color:rgba(245,158,11,.35)" id="hudChamp">👑 Şampiyon #0 • Skor: 0</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⚡ Evrim Hızı & Tanrı Modu</h2>
+    <div class="grid4" style="margin-bottom:8px">
+      <button class="btn active" id="sp-1" onclick="hizSec(1,this)">▶ 1x</button>
+      <button class="btn" id="sp-3" onclick="hizSec(3,this)">⏩ 3x</button>
+      <button class="btn" id="sp-10" onclick="hizSec(10,this)">⚡ 10x Turbo</button>
+      <button class="btn" id="sp-0" onclick="hizSec(0,this)">⏸ Durdur</button>
+    </div>
+    <div class="grid3">
+      <button class="btn active" id="tm-select" onclick="dokunMod('select',this)">🔍 Beyin Seç</button>
+      <button class="btn btn-ok" id="tm-food" onclick="dokunMod('food',this)">🍏 Yem At</button>
+      <button class="btn btn-red" id="tm-poison" onclick="dokunMod('poison',this)">☠️ Zehir At</button>
+    </div>
+  </div>
+
+  <div class="grid-mid">
+    <div class="box">
+      <div class="box-head">
+        <span>🧠 CANLI BEYİN (7 → 6 → 2)</span>
+        <span class="small" id="brainTag">Şampiyon</span>
+      </div>
+      <canvas id="brainCv"></canvas>
+    </div>
+    <div class="box">
+      <div class="box-head">
+        <span style="color:var(--gold)">📈 EVRİM GRAFİĞİ</span>
+        <span class="small">Altın: En İyi • Mavi: Ort.</span>
+      </div>
+      <canvas id="fitCv"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🧬 Genetik Mutasyon Ayarı</h2>
+    <div class="sl-head"><span>Mutasyon Oranı (Keşif vs Kararlılık)</span><b id="vMut">%14</b></div>
+    <input id="slMut" type="range" min="2" max="40" step="2" value="14" oninput="mutRate = this.value/100; document.getElementById('vMut').innerText='%'+this.value;">
+    <div class="small" style="margin-top:6px">💡 İpucu: Önce <b>⚡ 10x Turbo</b> ile 10-15 nesil atla, sonra <b>▶ 1x</b>'e alıp şampiyonların yeşil yemleri kovalayıp kırmızı zehirlerden nasıl kaçtığını izle!</div>
+  </div>
+</div>
+
+<script>
+const aCv = document.getElementById("arena");
+const aCtx = aCv.getContext("2d");
+const bCv = document.getElementById("brainCv");
+const bCtx = bCv.getContext("2d");
+const fCv = document.getElementById("fitCv");
+const fCtx = fCv.getContext("2d");
+
+let W = 600, H = 340;
+const POP_SIZE = 36;
+const GEN_STEPS = 1100;
+const IN_N = 7, HID_N = 6, OUT_N = 2;
+
+let gen = 1, stepCount = 0, simSpeed = 1, mutRate = 0.14;
+let touchMode = "select";
+let agents = [], foods = [], poisons = [];
+let selectedId = -1, recordBest = 0;
+let fitHistory = [];
+
+function randn() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+// Basit hizli Ileri Beslemeli Sinir Agi (7 -> 6 -> 2)
+class Brain {
+  constructor(copyFrom = null) {
+    if (copyFrom) {
+      this.w1 = copyFrom.w1.map(r => r.slice());
+      this.b1 = copyFrom.b1.slice();
+      this.w2 = copyFrom.w2.map(r => r.slice());
+      this.b2 = copyFrom.b2.slice();
+    } else {
+      this.w1 = Array.from({length: HID_N}, () => Array.from({length: IN_N}, () => randn() * 0.9));
+      this.b1 = Array.from({length: HID_N}, () => randn() * 0.3);
+      this.w2 = Array.from({length: OUT_N}, () => Array.from({length: HID_N}, () => randn() * 0.9));
+      this.b2 = Array.from({length: OUT_N}, () => randn() * 0.3);
+    }
+    this.lastIn = new Array(IN_N).fill(0);
+    this.lastHid = new Array(HID_N).fill(0);
+    this.lastOut = new Array(OUT_N).fill(0);
+  }
+
+  forward(inp) {
+    this.lastIn = inp;
+    const h = new Array(HID_N);
+    for (let j = 0; j < HID_N; j++) {
+      let s = this.b1[j];
+      const row = this.w1[j];
+      for (let i = 0; i < IN_N; i++) s += row[i] * inp[i];
+      h[j] = Math.tanh(s);
+    }
+    const o = new Array(OUT_N);
+    for (let k = 0; k < OUT_N; k++) {
+      let s = this.b2[k];
+      const row = this.w2[k];
+      for (let j = 0; j < HID_N; j++) s += row[j] * h[j];
+      o[k] = Math.tanh(s);
+    }
+    this.lastHid = h;
+    this.lastOut = o;
+    return o;
+  }
+
+  static crossover(a, b) {
+    const c = new Brain(a);
+    for (let j = 0; j < HID_N; j++) {
+      if (Math.random() < 0.5) c.b1[j] = b.b1[j];
+      for (let i = 0; i < IN_N; i++) if (Math.random() < 0.5) c.w1[j][i] = b.w1[j][i];
+    }
+    for (let k = 0; k < OUT_N; k++) {
+      if (Math.random() < 0.5) c.b2[k] = b.b2[k];
+      for (let j = 0; j < HID_N; j++) if (Math.random() < 0.5) c.w2[k][j] = b.w2[k][j];
+    }
+    return c;
+  }
+
+  mutate(rate) {
+    const m = v => Math.random() < rate ? v + randn() * 0.38 : v;
+    for (let j = 0; j < HID_N; j++) {
+      this.b1[j] = m(this.b1[j]);
+      for (let i = 0; i < IN_N; i++) this.w1[j][i] = m(this.w1[j][i]);
+    }
+    for (let k = 0; k < OUT_N; k++) {
+      this.b2[k] = m(this.b2[k]);
+      for (let j = 0; j < HID_N; j++) this.w2[k][j] = m(this.w2[k][j]);
+    }
+  }
+}
+
+function makeAgent(id, brain = null, isElite = false) {
+  return {
+    id,
+    x: 40 + Math.random() * (W - 80),
+    y: 40 + Math.random() * (H - 80),
+    ang: Math.random() * Math.PI * 2,
+    energy: 100,
+    alive: true,
+    eaten: 0,
+    poisoned: 0,
+    age: 0,
+    fitness: 0,
+    isElite,
+    brain: brain || new Brain(),
+    targetFood: null,
+    targetPoison: null
+  };
+}
+
+function spawnItems() {
+  foods = []; poisons = [];
+  for (let i = 0; i < 34; i++) foods.push({ x: 18 + Math.random() * (W - 36), y: 18 + Math.random() * (H - 36) });
+  for (let i = 0; i < 14; i++) poisons.push({ x: 24 + Math.random() * (W - 48), y: 24 + Math.random() * (H - 48) });
+}
+
+function evrimiSifirla() {
+  gen = 1; stepCount = 0; recordBest = 0; fitHistory = []; selectedId = -1;
+  spawnItems();
+  agents = Array.from({length: POP_SIZE}, (_, i) => makeAgent(i));
+}
+
+function sonrakiNesil() {
+  // Fitness hesapla
+  agents.forEach(a => {
+    a.fitness = Math.max(1, a.eaten * 40 + a.age * 0.04 - a.poisoned * 35);
+  });
+  agents.sort((a, b) => b.fitness - a.fitness);
+
+  const bestFit = Math.round(agents[0].fitness);
+  const avgFit = Math.round(agents.reduce((s, a) => s + a.fitness, 0) / agents.length);
+  if (bestFit > recordBest) recordBest = bestFit;
+  fitHistory.push({ best: bestFit, avg: avgFit });
+  if (fitHistory.length > 60) fitHistory.shift();
+
+  // Elitizm: En iyi 4 beyin dogrudan aktarilir
+  const nextPop = [];
+  for (let i = 0; i < 4; i++) {
+    nextPop.push(makeAgent(i, new Brain(agents[i].brain), true));
+  }
+
+  // Turnuva secimi + caprazlama + mutasyon
+  const pickParent = () => {
+    let best = agents[Math.floor(Math.random() * Math.min(14, agents.length))];
+    for (let t = 0; t < 2; t++) {
+      const cand = agents[Math.floor(Math.random() * Math.min(16, agents.length))];
+      if (cand.fitness > best.fitness) best = cand;
+    }
+    return best;
+  };
+
+  for (let i = 4; i < POP_SIZE; i++) {
+    if (i >= POP_SIZE - 2) {
+      // 2 taze rastgele beyin (genetik cesitlilik)
+      nextPop.push(makeAgent(i, new Brain(), false));
+    } else {
+      const p1 = pickParent(), p2 = pickParent();
+      const child = Brain.crossover(p1.brain, p2.brain);
+      child.mutate(mutRate);
+      nextPop.push(makeAgent(i, child, false));
+    }
+  }
+
+  agents = nextPop;
+  gen++;
+  stepCount = 0;
+  selectedId = -1;
+  spawnItems();
+}
+
+function normAngle(a) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+function stepSim() {
+  stepCount++;
+  let aliveCount = 0;
+
+  for (let i = 0; i < agents.length; i++) {
+    const a = agents[i];
+    if (!a.alive) continue;
+    aliveCount++;
+    a.age++;
+
+    // En yakin yemi bul
+    let nf = null, nfD = 1e9;
+    for (let k = 0; k < foods.length; k++) {
+      const d = Math.hypot(foods[k].x - a.x, foods[k].y - a.y);
+      if (d < nfD) { nfD = d; nf = foods[k]; }
+    }
+    // En yakin zehri bul
+    let np = null, npD = 1e9;
+    for (let k = 0; k < poisons.length; k++) {
+      const d = Math.hypot(poisons[k].x - a.x, poisons[k].y - a.y);
+      if (d < npD) { npD = d; np = poisons[k]; }
+    }
+    a.targetFood = nf;
+    a.targetPoison = np;
+
+    const angF = nf ? normAngle(Math.atan2(nf.y - a.y, nf.x - a.x) - a.ang) : 0;
+    const angP = np ? normAngle(Math.atan2(np.y - a.y, np.x - a.x) - a.ang) : 0;
+    const wallDist = Math.min(a.x, W - a.x, a.y, H - a.y) / 100;
+
+    // 7 duyusal girdi
+    const inp = [
+      Math.sin(angF),
+      Math.cos(angF),
+      Math.min(1, nfD / 220),
+      Math.sin(angP),
+      Math.cos(angP),
+      Math.min(1, npD / 160),
+      Math.min(1, wallDist)
+    ];
+
+    const out = a.brain.forward(inp);
+    const turn = out[0] * 0.19;
+    const speed = 1.4 + (out[1] + 1) * 1.45; // 1.4 .. 4.3 px/step
+
+    a.ang += turn;
+    a.x += Math.cos(a.ang) * speed;
+    a.y += Math.sin(a.ang) * speed;
+
+    // Duvar siniri
+    if (a.x < 8) { a.x = 8; a.ang = Math.PI - a.ang; a.energy -= 3; }
+    if (a.x > W - 8) { a.x = W - 8; a.ang = Math.PI - a.ang; a.energy -= 3; }
+    if (a.y < 8) { a.y = 8; a.ang = -a.ang; a.energy -= 3; }
+    if (a.y > H - 8) { a.y = H - 8; a.ang = -a.ang; a.energy -= 3; }
+
+    // Enerji tuketimi
+    a.energy -= 0.16 + speed * 0.02;
+
+    // Yem yeme kontrolu
+    for (let k = foods.length - 1; k >= 0; k--) {
+      if (Math.hypot(foods[k].x - a.x, foods[k].y - a.y) < 12) {
+        a.eaten++;
+        a.energy = Math.min(130, a.energy + 38);
+        foods[k] = { x: 18 + Math.random() * (W - 36), y: 18 + Math.random() * (H - 36) };
+      }
+    }
+
+    // Zehir carpisma kontrolu
+    for (let k = poisons.length - 1; k >= 0; k--) {
+      if (Math.hypot(poisons[k].x - a.x, poisons[k].y - a.y) < 11) {
+        a.poisoned++;
+        a.energy -= 45;
+        poisons[k] = { x: 24 + Math.random() * (W - 48), y: 24 + Math.random() * (H - 48) };
+      }
+    }
+
+    if (a.energy <= 0) a.alive = false;
+    a.fitness = Math.max(0, a.eaten * 40 + a.age * 0.04 - a.poisoned * 35);
+  }
+
+  if (aliveCount === 0 || stepCount >= GEN_STEPS) {
+    sonrakiNesil();
+  }
+}
+
+function getInspected() {
+  if (selectedId >= 0) {
+    const found = agents.find(a => a.id === selectedId && a.alive);
+    if (found) return found;
+  }
+  let best = agents[0];
+  for (const a of agents) {
+    if (a.alive && (!best || !best.alive || a.fitness > best.fitness)) best = a;
+  }
+  return best;
+}
+
+function drawArena() {
+  aCtx.fillStyle = "#03060f";
+  aCtx.fillRect(0, 0, W, H);
+
+  // Hafif grid
+  aCtx.strokeStyle = "rgba(31,46,82,0.22)";
+  aCtx.lineWidth = 1;
+  for (let x = 0; x < W; x += 40) { aCtx.beginPath(); aCtx.moveTo(x, 0); aCtx.lineTo(x, H); aCtx.stroke(); }
+  for (let y = 0; y < H; y += 40) { aCtx.beginPath(); aCtx.moveTo(0, y); aCtx.lineTo(W, y); aCtx.stroke(); }
+
+  // Yemler (Yesil)
+  for (const f of foods) {
+    aCtx.beginPath(); aCtx.arc(f.x, f.y, 4.2, 0, Math.PI * 2);
+    aCtx.fillStyle = "#22c55e"; aCtx.fill();
+  }
+  // Zehirler (Kirmizi)
+  for (const p of poisons) {
+    aCtx.beginPath(); aCtx.arc(p.x, p.y, 4.8, 0, Math.PI * 2);
+    aCtx.fillStyle = "#f43f5e"; aCtx.fill();
+  }
+
+  const champ = getInspected();
+
+  // Secili sampiyonun sensor isinlari
+  if (champ && champ.alive) {
+    if (champ.targetFood) {
+      aCtx.strokeStyle = "rgba(34,197,94,0.35)";
+      aCtx.lineWidth = 1.2;
+      aCtx.beginPath(); aCtx.moveTo(champ.x, champ.y); aCtx.lineTo(champ.targetFood.x, champ.targetFood.y); aCtx.stroke();
+    }
+    if (champ.targetPoison) {
+      aCtx.strokeStyle = "rgba(244,63,94,0.35)";
+      aCtx.lineWidth = 1.2;
+      aCtx.beginPath(); aCtx.moveTo(champ.x, champ.y); aCtx.lineTo(champ.targetPoison.x, champ.targetPoison.y); aCtx.stroke();
+    }
+  }
+
+  // Canlilar
+  for (const a of agents) {
+    if (!a.alive) continue;
+    const isChamp = (champ && a.id === champ.id);
+    aCtx.save();
+    aCtx.translate(a.x, a.y);
+    aCtx.rotate(a.ang);
+
+    if (isChamp) {
+      aCtx.beginPath(); aCtx.arc(0, 0, 14, 0, Math.PI * 2);
+      aCtx.strokeStyle = "rgba(245,158,11,0.85)";
+      aCtx.lineWidth = 1.8; aCtx.stroke();
+    }
+
+    // Ucgen govde
+    aCtx.beginPath();
+    aCtx.moveTo(9, 0);
+    aCtx.lineTo(-6, -5.2);
+    aCtx.lineTo(-3.5, 0);
+    aCtx.lineTo(-6, 5.2);
+    aCtx.closePath();
+    aCtx.fillStyle = isChamp ? "#fbbf24" : (a.isElite ? "#38bdf8" : "#94a3b8");
+    aCtx.fill();
+    aCtx.restore();
+  }
+
+  // Istatistikleri guncelle
+  const alive = agents.filter(a => a.alive).length;
+  document.getElementById("stGen").innerText = gen;
+  document.getElementById("stAlive").innerText = alive;
+  document.getElementById("stBest").innerText = Math.max(recordBest, Math.round(champ ? champ.fitness : 0));
+  document.getElementById("stTime").innerText = Math.max(0, Math.ceil((GEN_STEPS - stepCount) / 60)) + "s";
+  if (champ) {
+    document.getElementById("hudChamp").innerText = `👑 Canlı #${champ.id} • Yem: ${champ.eaten} • Skor: ${Math.round(champ.fitness)}`;
+    document.getElementById("brainTag").innerText = selectedId >= 0 ? `Seçili #${champ.id}` : `Şampiyon #${champ.id}`;
+  }
+}
+
+function drawBrain() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = bCv.clientWidth || 300, h = bCv.clientHeight || 175;
+  if (bCv.width !== w * dpr) { bCv.width = w * dpr; bCv.height = h * dpr; }
+  bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  bCtx.clearRect(0, 0, w, h);
+
+  const champ = getInspected();
+  if (!champ) return;
+  const br = champ.brain;
+
+  const xs = [44, w * 0.52, w - 48];
+  const inLbl = ["Yem sin", "Yem cos", "Yem Uzk", "Zhr sin", "Zhr cos", "Zhr Uzk", "Duvar"];
+  const outLbl = ["Dönüş", "Hız"];
+
+  const pos = [
+    Array.from({length: IN_N}, (_, i) => ({ x: xs[0], y: 16 + (i / (IN_N - 1)) * (h - 32) })),
+    Array.from({length: HID_N}, (_, i) => ({ x: xs[1], y: 22 + (i / (HID_N - 1)) * (h - 44) })),
+    Array.from({length: OUT_N}, (_, i) => ({ x: xs[2], y: h * 0.34 + i * (h * 0.32) }))
+  ];
+
+  // W1 baglantilari
+  for (let j = 0; j < HID_N; j++) {
+    for (let i = 0; i < IN_N; i++) {
+      const val = br.w1[j][i] * br.lastIn[i];
+      const mag = Math.min(1, Math.abs(val) / 1.4);
+      bCtx.beginPath();
+      bCtx.moveTo(pos[0][i].x, pos[0][i].y);
+      bCtx.lineTo(pos[1][j].x, pos[1][j].y);
+      bCtx.strokeStyle = val >= 0 ? `rgba(34,211,238,${0.1 + mag * 0.8})` : `rgba(244,63,94,${0.1 + mag * 0.8})`;
+      bCtx.lineWidth = 0.6 + mag * 2.2;
+      bCtx.stroke();
+    }
+  }
+  // W2 baglantilari
+  for (let k = 0; k < OUT_N; k++) {
+    for (let j = 0; j < HID_N; j++) {
+      const val = br.w2[k][j] * br.lastHid[j];
+      const mag = Math.min(1, Math.abs(val) / 1.4);
+      bCtx.beginPath();
+      bCtx.moveTo(pos[1][j].x, pos[1][j].y);
+      bCtx.lineTo(pos[2][k].x, pos[2][k].y);
+      bCtx.strokeStyle = val >= 0 ? `rgba(34,211,238,${0.12 + mag * 0.85})` : `rgba(244,63,94,${0.12 + mag * 0.85})`;
+      bCtx.lineWidth = 0.7 + mag * 2.5;
+      bCtx.stroke();
+    }
+  }
+
+  // Dugumler & etiketler
+  const drawNodes = (arr, vals, labels, side) => {
+    bCtx.font = "700 9px sans-serif";
+    arr.forEach((p, i) => {
+      const v = vals[i] || 0;
+      bCtx.beginPath(); bCtx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+      bCtx.fillStyle = v >= 0 ? `rgba(34,211,238,${0.25 + Math.min(1, Math.abs(v)) * 0.75})` : `rgba(244,63,94,${0.25 + Math.min(1, Math.abs(v)) * 0.75})`;
+      bCtx.fill();
+      bCtx.strokeStyle = "#fff"; bCtx.lineWidth = 1.1; bCtx.stroke();
+      if (labels) {
+        bCtx.fillStyle = "#94a3b8";
+        bCtx.textAlign = side === "L" ? "right" : "left";
+        bCtx.fillText(labels[i], side === "L" ? p.x - 8 : p.x + 8, p.y + 3);
+      }
+    });
+  };
+  drawNodes(pos[0], br.lastIn, inLbl, "L");
+  drawNodes(pos[1], br.lastHid, null, "");
+  drawNodes(pos[2], br.lastOut, outLbl, "R");
+}
+
+function drawFitChart() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = fCv.clientWidth || 240, h = fCv.clientHeight || 175;
+  if (fCv.width !== w * dpr) { fCv.width = w * dpr; fCv.height = h * dpr; }
+  fCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  fCtx.clearRect(0, 0, w, h);
+
+  if (fitHistory.length < 2) {
+    fCtx.fillStyle = "#64748b";
+    fCtx.font = "600 11px sans-serif";
+    fCtx.textAlign = "center";
+    fCtx.fillText("2. nesilden itibaren grafik oluşur...", w / 2, h / 2);
+    return;
+  }
+
+  const mx = Math.max(80, ...fitHistory.map(d => d.best));
+  const plot = (key, col) => {
+    fCtx.beginPath();
+    fitHistory.forEach((d, i) => {
+      const x = 10 + (i / (fitHistory.length - 1)) * (w - 20);
+      const y = h - 14 - (d[key] / mx) * (h - 28);
+      i === 0 ? fCtx.moveTo(x, y) : fCtx.lineTo(x, y);
+    });
+    fCtx.strokeStyle = col;
+    fCtx.lineWidth = 2.2;
+    fCtx.stroke();
+  };
+  plot("avg", "#38bdf8");
+  plot("best", "#f59e0b");
+}
+
+function hizSec(s, btn) {
+  simSpeed = s;
+  ["sp-1","sp-3","sp-10","sp-0"].forEach(id => document.getElementById(id).classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("hudSpd").innerText = s === 0 ? "Durduruldu" : `Hız: ${s}x`;
+}
+
+function dokunMod(m, btn) {
+  touchMode = m;
+  ["tm-select","tm-food","tm-poison"].forEach(id => document.getElementById(id).classList.remove("active"));
+  btn.classList.add("active");
+}
+
+aCv.addEventListener("pointerdown", e => {
+  const r = aCv.getBoundingClientRect();
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  if (touchMode === "food") {
+    foods.push({ x, y });
+  } else if (touchMode === "poison") {
+    poisons.push({ x, y });
+  } else {
+    let best = -1, bestD = 36;
+    for (const a of agents) {
+      if (!a.alive) continue;
+      const d = Math.hypot(a.x - x, a.y - y);
+      if (d < bestD) { bestD = d; best = a.id; }
+    }
+    selectedId = best;
+  }
+});
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = aCv.clientWidth; H = aCv.clientHeight;
+  aCv.width = W * dpr; aCv.height = H * dpr;
+  aCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function loop() {
+  for (let k = 0; k < simSpeed; k++) stepSim();
+  drawArena();
+  drawBrain();
+  drawFitChart();
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener("resize", resize);
+resize();
+evrimiSifirla();
+loop();
+</script>
+</body>
+</html>
